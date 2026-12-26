@@ -148,6 +148,8 @@ Toàn bộ gói tin gốc nằm trong `pcap/`, nên có thể đo lại từng c
 | [`pcap/`](pcap) | 56 bản thu Wireshark, chia theo kịch bản |
 | [`docs/`](docs) | trang web xem kết quả, mô phỏng HSRP, cấu hình và ảnh bằng chứng |
 
+Lab, cấu hình và số đo do mình thực hiện
+
 ## Giới hạn
 
 - Đây là số đo trong mô phỏng, chỉ nên dùng để so sánh các cấu hình với nhau. Thiết bị thật sẽ cho số khác.
