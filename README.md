@@ -1,20 +1,72 @@
-# Đo khả năng dự phòng của mạng doanh nghiệp nhỏ: RSTP, HSRP, OSPF
+<p align="center">
+  <img src="docs/images/readme/bia.jpg" width="100%" alt="Mô hình 3D của lab. Dây từ SW-A1 đến SW-D1 bị đứt, gói tin đi vòng từ PC1 qua SW-A1, SW-D2, SW-D1, R1, R-ISP rồi tới SRV">
+</p>
+
+# Đo khả năng dự phòng của mạng doanh nghiệp nhỏ
 
 Trần Văn Việt Anh, sinh viên Công nghệ thông tin, Trường Đại học Nha Trang. Đề tài thực tập chuyên ngành, 2026.
 
-Lab mô phỏng trên GNS3. Mình lần lượt làm hỏng dây, switch và đường ra ISP, rồi dùng Wireshark đo xem mạng mất kết nối bao lâu. Mỗi cấu hình có hồi phục được đo 5 lần, bản thu gói tin nằm trong thư mục `pcap/`.
+Mạng văn phòng dù có dây, switch và router dự phòng vẫn gián đoạn khi một phần tử hỏng; lab này dựng mạng đó trên GNS3 và đo xem sau bao lâu kết nối trở lại.
 
 *A GNS3 lab measuring how long a small office network stays down when a link, a switch or an uplink fails, using RSTP, HSRP and OSPF. Raw captures and device configs included.*
 
-**[Xem kết quả trên trang web](https://teddiev.github.io/smb-network-redundancy-lab/)**
+**[Xem kết quả trên web](https://teddiev.github.io/smb-network-redundancy-lab/)** · [Mô phỏng HSRP](https://teddiev.github.io/smb-network-redundancy-lab/mo-phong-hsrp.html) · [Cấu hình thiết bị](https://teddiev.github.io/smb-network-redundancy-lab/cau-hinh.html)
 
-## Kết quả
+| Sự cố | Ban đầu | Sau khi chỉnh | Thay đổi |
+|---|---:|---:|---|
+| Đứt dây giữa hai switch | 30,26 s | **0,23 s** | STP sang RSTP |
+| Mất switch SW-D1 và cổng LAN của R1 | 8,90 s | **4,88 s** | rút ngắn timer HSRP và OSPF |
+| R1 mất đường ra ISP | 41,55 s | **3,41 s** | rút ngắn timer OSPF, đã có sẵn tracking |
 
-T_out là khoảng cách lớn nhất giữa hai gói Echo Reply, tính trung bình 5 lần đo.
+Số trong bảng là thời gian mất kết nối trung bình của 5 lần đo.
+
+## Mạng này dự phòng thế nào
+
+Ảnh dựng 3D ở đầu trang mô tả lúc dây SW-A1 đến SW-D1 vừa đứt: gói tin đi vòng qua SW-D2 để tới R1. Đường xanh đang mang gói tin, đường tối đang chờ sẵn.
+
+| Giao thức | Nhiệm vụ trong mạng này |
+|---|---|
+| STP, RSTP | Mở đường dự phòng giữa các switch khi một dây bị đứt |
+| HSRP | Đưa R2 lên làm gateway khi R1 không còn đảm nhận được |
+| OSPF | Cập nhật đường đi giữa các router, gồm cả chiều gói tin quay về |
+
+Phép đo lấy theo đường từ PC1 (VLAN 10) đến SRV. Môi trường gồm GNS3 2.2.54, router c7200 (Dynamips), switch IOU L2, PC và server là VPCS.
+
+<details>
+<summary><b>Sơ đồ địa chỉ IP và VLAN</b></summary>
+
+<br>
+
+![Sơ đồ mạng: PC1 và PC2 nối SW-A1, hai switch SW-D1 và SW-D2, hai router R1 và R2 cùng lên R-ISP](docs/images/so-do-mang.svg)
+
+</details>
+
+## Cách đo
+
+PC1 ping liên tục tới SRV trong lúc gây sự cố, Wireshark thu gói trên đường đi. Khoảng cách lớn nhất giữa hai gói Echo Reply là thời gian mất kết nối, gọi là T_out.
+
+![Wireshark lọc icmp.type == 0 và xếp cột Time giảm dần, dòng đầu là 30,267179 giây](docs/images/K1_STP/K1_STP_run03_wireshark_icmp_reply.png)
+
+*K1 dùng STP, lần đo 3. Dòng đầu tiên cho thấy mạng im lặng 30,27 giây, các gói còn lại chỉ cách nhau khoảng 0,15 giây.*
+
+## Ba điều rút ra
+
+**1. RSTP gần như xóa được thời gian chờ của STP.** Khi đứt dây, STP mất khoảng 30 giây, RSTP trung bình chưa tới 0,3 giây. Ở cùng nhịp ping 0,138 s, RSTP nhanh hơn khoảng 130 lần. Với nhịp ping 0,053 s, chênh lệch là hơn 200 lần, nhưng STP không được đo ở nhịp này.
+
+**2. Có router dự phòng vẫn chưa đủ.** Tracking giúp R2 lên thay khi R1 mất đường ra ISP. Tuy vậy, R-ISP vẫn gửi gói trả về cho R1 đến khi hết OSPF dead time, nên K4b vẫn gián đoạn hơn 40 giây. Rút ngắn các timer OSPF đưa con số này xuống 3,41 giây ở K5.
+
+**3. Rút ngắn timer HSRP giúp rất ít trong lab này.** Chỉ chỉnh HSRP thì T_out từ 8,90 giây còn 7,85 giây. Nếu bỏ lần đo bất thường của K2b, trung bình ban đầu là 7,88 giây, tức gần như không đổi. Chỉ chỉnh OSPF thì còn 5,77 giây. Tuy vậy, R2 trong lab chuyển tiếp gói trước cả khi lên Active, nên chưa thể kết luận như vậy cho thiết bị thật.
+
+<details>
+<summary><b>Bảng số liệu và cấu hình từng kịch bản</b></summary>
+
+<br>
+
+T_out là khoảng cách lớn nhất giữa hai gói Echo Reply. Mỗi cấu hình có hồi phục được đo 5 lần, số trong bảng là trung bình.
 
 | Kịch bản | Sự cố | Cấu hình | T_out |
-|---|---|---|---|
-| K1 | Đứt dây SW-A1 - SW-D1 | STP | 30,26 s |
+|---|---|---|---:|
+| K1 | Đứt dây SW-A1 đến SW-D1 | STP | 30,26 s |
 | K1 | như trên | RSTP, ping nhịp 0,138 s | 0,23 s |
 | K1 | như trên | RSTP, ping nhịp 0,053 s | 0,11 s |
 | K2a | Tắt SW-D1, cổng LAN của R1 vẫn up | mặc định | không hồi phục |
@@ -26,37 +78,50 @@ T_out là khoảng cách lớn nhất giữa hai gói Echo Reply, tính trung b�
 | K4b | như K4a | có tracking | 41,55 s |
 | K5 | như K4a | tracking, OSPF hello 1 s, dead 3 s, SPF 50 ms | 3,41 s |
 
-Ba điều rút ra:
+</details>
 
-1. Khi đứt dây switch, STP mất khoảng 30 giây, còn RSTP trung bình chưa tới 0,3 giây. Tính theo ping nhịp 0,138 s thì RSTP nhanh hơn khoảng 130 lần, theo nhịp 0,053 s thì hơn 200 lần. STP chỉ đo ở nhịp 0,138 s.
-2. Tracking giúp R2 lên thay khi R1 mất đường ra ISP. Nhưng R-ISP vẫn trả gói về R1 cho tới khi hết OSPF dead time, nên K4b vẫn mất hơn 40 giây.
-3. Khâu chậm nhất quyết định thời gian gián đoạn. Trong lab này, chỉnh OSPF có tác dụng rõ hơn chỉnh timer HSRP.
+## Những dòng cấu hình tạo ra khác biệt
 
-## Mô hình
+```text
+! Switch: chuyển từ STP sang RSTP (K1)
+spanning-tree mode rapid-pvst
 
-![Sơ đồ mạng: PC1 và PC2 nối SW-A1, hai switch SW-D1 và SW-D2, hai router R1 và R2 cùng lên R-ISP](docs/images/so-do-mang.svg)
+! R1: hạ priority khi mất đường ra ISP (K4b, K5)
+track 1 interface GigabitEthernet1/0 line-protocol
+interface GigabitEthernet2/0.10
+ standby 10 priority 110
+ standby 10 track 1 decrement 20
 
-GNS3 2.2.54, router c7200 (Dynamips), switch IOU L2, PC và server là VPCS.
+! Các cổng nối R1, R2 với R-ISP: phát hiện mất hàng xóm sau 3 giây,
+! rồi tính lại đường nhanh hơn (K5)
+interface GigabitEthernet1/0
+ ip ospf hello-interval 1
+ ip ospf dead-interval 3
+router ospf 1
+ timers throttle spf 50 100 1000
+```
 
-## Trong repo có gì
+## Tự kiểm tra số đo
 
-| Thư mục | Nội dung |
-|---|---|
-| `configs/` | running-config của 6 thiết bị, lưu ở trạng thái cuối (sau K5) |
-| `pcap/` | 56 bản thu Wireshark, chia theo kịch bản |
-| `docs/` | trang web xem kết quả, mô phỏng HSRP, cấu hình và ảnh bằng chứng |
-
-## Tự kiểm tra một số đo
+Toàn bộ gói tin gốc nằm trong `pcap/`, nên có thể đo lại từng con số:
 
 1. Mở một tệp trong `pcap/` bằng Wireshark.
 2. Lọc `icmp.type == 0`.
 3. Đổi cột Time sang *Seconds Since Previous Displayed Packet* rồi sắp xếp giảm dần.
 4. Với các tệp đo trên dây PC1 (`..._runXX`) có hồi phục, dòng đầu tiên là T_out.
 
+## Trong repo có gì
+
+| Thư mục | Nội dung |
+|---|---|
+| [`configs/`](configs) | running-config của 6 thiết bị, lưu ở trạng thái cuối (sau K5) |
+| [`pcap/`](pcap) | 56 bản thu Wireshark, chia theo kịch bản |
+| [`docs/`](docs) | trang web xem kết quả, mô phỏng HSRP, cấu hình và ảnh bằng chứng |
+
 ## Giới hạn
 
 - Đây là số đo trong mô phỏng, chỉ nên dùng để so sánh các cấu hình với nhau. Thiết bị thật sẽ cho số khác.
 - Sai số cỡ một nhịp ping. Kết quả RSTP đã sát mức nhỏ nhất đo được.
-- Sự cố ở K2b và K3 gây bằng tay hai bước nên có độ trễ thao tác. K2b lần 4 (12,98 s) là lần bất thường, vẫn được giữ trong trung bình.
+- Sự cố ở K2b và nhóm K3 được gây bằng tay qua hai bước nên có độ trễ thao tác. K2b lần 4 (12,98 s) là lần bất thường, vẫn được giữ trong trung bình.
 - Trong lab, R2 chuyển tiếp gói trước cả khi lên Active, nên chưa kết luận được timer HSRP có tác dụng thế nào trên thiết bị thật.
 - Repo không kèm image Cisco vì lý do bản quyền.
