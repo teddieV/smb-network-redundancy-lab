@@ -1,5 +1,7 @@
 # Đo khả năng dự phòng của mạng doanh nghiệp nhỏ: RSTP, HSRP, OSPF
 
+Trần Văn Việt Anh, sinh viên Công nghệ thông tin, Trường Đại học Nha Trang. Đề tài thực tập chuyên ngành, 2026.
+
 Lab mô phỏng trên GNS3. Mình lần lượt làm hỏng dây, switch và đường ra ISP, rồi dùng Wireshark đo xem mạng mất kết nối bao lâu. Mỗi cấu hình có hồi phục được đo 5 lần, bản thu gói tin nằm trong thư mục `pcap/`.
 
 *A GNS3 lab measuring how long a small office network stays down when a link, a switch or an uplink fails, using RSTP, HSRP and OSPF. Raw captures and device configs included.*
