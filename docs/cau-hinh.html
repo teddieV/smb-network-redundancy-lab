@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xem cấu hình thiết bị</title>
+<link rel="stylesheet" href="giao-dien.css">
+<style>
+main { max-width: var(--rong-trang); margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0 0 8px; font-size: 1.6rem; }
+.nhac { color: var(--chu-phu); margin: 0 0 16px; }
+#nhac-thieu { background: #eef5fc; border: 1px solid var(--troi); color: var(--chu); border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; }
+#so-do { max-width: 620px; margin: 0 auto; }
+#so-do svg { width: 100%; height: auto; display: block; }
+#so-do [data-nut] { cursor: pointer; }
+.nut-thiet-bi { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.nut-thiet-bi button { font: inherit; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--vien); background: var(--mat); color: var(--chu); cursor: pointer; }
+.nut-thiet-bi button[aria-pressed="true"] { border-color: var(--troi); box-shadow: inset 0 0 0 1px var(--troi); }
+.dieu-khien { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.dieu-khien label { display: inline-flex; gap: 8px; align-items: center; }
+.dieu-khien select { font: inherit; padding: 6px 10px; border: 1px solid var(--vien); border-radius: 10px; background: var(--mat); color: var(--chu); }
+.dieu-khien input { width: 20px; height: 20px; accent-color: var(--ngoc); }
+.chu-thich { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.chu-thich li { display: inline-flex; align-items: center; gap: 6px; }
+.chu-thich i { width: 22px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid rgba(27, 42, 56, .12); }
+.hai-cot { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.cot h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.cot { min-width: 0; }
+pre.cau-hinh { margin: 0; padding: 10px 0; overflow-x: auto; font-family: Consolas, monospace; font-size: 0.85rem; line-height: 1.55; color: var(--chu); background: var(--mat); border: 1px solid var(--vien); border-radius: 12px; }
+pre.cau-hinh span { display: block; padding: 0 12px; white-space: pre; min-height: 1.55em; }
+.d-cong { font-weight: 700; }
+.d-hsrp { background: #dff3f2; }
+.d-ospf { background: #e0eefb; }
+.d-track { background: #ece6f6; }
+.d-stp { background: #e8edf3; }
+.d-vlan { background: #e4f0e2; }
+.i-hsrp { background: #dff3f2; } .i-ospf { background: #e0eefb; } .i-track { background: #ece6f6; } .i-stp { background: #e8edf3; } .i-vlan { background: #e4f0e2; }
+@media (max-width: 900px) { .hai-cot { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { h1 { font-size: 1.35rem; } }
+</style>
+</head>
+<body data-trang="cau-hinh.html" style="--rong-trang: 1100px">
+<main>
+<h1>Cấu hình thiết bị</h1>
+<p class="nhac">Cấu hình cuối cùng của 6 thiết bị, lưu sau khi đo K5.</p>
+<p id="nhac-thieu" hidden></p>
+<section class="the" aria-label="Sơ đồ mạng">
+  <div id="so-do"></div>
+  <div class="nut-thiet-bi" id="nut-thiet-bi"></div>
+</section>
+<section class="the" aria-label="Tùy chọn xem">
+  <div class="dieu-khien">
+    <label>Cột trái <select id="chon-trai"></select></label>
+    <label>Cột phải <select id="chon-phai"></select></label>
+    <label><input type="checkbox" id="an-nhieu" checked> Ẩn dòng thừa</label>
+  </div>
+  <ul class="chu-thich" aria-label="Chú thích màu">
+    <li><i class="i-hsrp"></i>HSRP</li>
+    <li><i class="i-ospf"></i>OSPF</li>
+    <li><i class="i-track"></i>Track</li>
+    <li><i class="i-stp"></i>STP</li>
+    <li><i class="i-vlan"></i>VLAN và cổng switch</li>
+    <li><b>Đậm</b>: dòng interface</li>
+  </ul>
+</section>
+<div class="hai-cot">
+  <section class="the cot"><h2 id="tieu-de-trai"></h2><pre class="cau-hinh" id="cot-trai"></pre></section>
+  <section class="the cot"><h2 id="tieu-de-phai"></h2><pre class="cau-hinh" id="cot-phai"></pre></section>
+</div>
+</main>
+<script src="du-lieu-cau-hinh.js"></script>
+<script src="menu.js"></script>
+<script src="so-do-3d.js"></script>
+<script>
+var TEN = ['R1', 'R2', 'R-ISP', 'SW-A1', 'SW-D1', 'SW-D2'];
+var CAU = (typeof CAU_HINH !== 'undefined' && CAU_HINH && Object.keys(CAU_HINH).length) ? CAU_HINH : null;
+var NHAC = 'Chưa có dữ liệu cấu hình. Chạy: node tao-du-lieu-cau-hinh.js';
+var trai = 'R1', phai = 'R2';
+
+function phanLoaiDong(dong) {
+  var d = String(dong).replace(/^\s+/, '');
+  if (/^track /.test(d) || /standby \d+ track/.test(d)) return 'track';
+  if (/^standby /.test(d)) return 'hsrp';
+  if (/^router ospf/.test(d) || /^ip ospf/.test(d) || /^network .* area/.test(d) ||
+      /^passive-interface/.test(d) || /^timers throttle spf/.test(d) || /^router-id/.test(d)) return 'ospf';
+  if (d.indexOf('spanning-tree') !== -1) return 'stp';
+  if (/^vlan /.test(d) || d.indexOf('switchport') !== -1 || /encapsulation dot1q/i.test(d)) return 'vlan';
+  if (/^interface /.test(d)) return 'cong';
+  return '';
+}
+
+function locDong(vanBan, anNhieu) {
+  var dong = String(vanBan).split(/\r?\n/);
+  if (!anNhieu) return dong;
+  var kq = [], i = 0;
+  while (i < dong.length) {
+    if (/^interface /.test(dong[i])) {
+      var j = i + 1, tat = false;
+      while (j < dong.length && /^\s/.test(dong[j])) { if (dong[j].trim() === 'shutdown') tat = true; j++; }
+      if (!tat) for (var k = i; k < j; k++) kq.push(dong[k]);
+      i = j;
+    } else {
+      if (dong[i].trim() !== '!') kq.push(dong[i]);
+      i++;
+    }
+  }
+  while (kq.length && kq[kq.length - 1].trim() === '') kq.pop();
+  return kq;
+}
+
+function thoat(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function dongHtml(vanBan, anNhieu) {
+  return locDong(vanBan, anNhieu).map(function (d) {
+    var loai = phanLoaiDong(d);
+    return '<span class="d-' + (loai || 'khac') + '">' + thoat(d) + '</span>';
+  }).join('');
+}
+
+function veSoDo() {
+  document.getElementById('so-do').innerHTML = SoDo3D.taoSvg({ chon: trai });
+  var nut = document.getElementById('nut-thiet-bi');
+  nut.innerHTML = '';
+  TEN.forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = t;
+    b.setAttribute('aria-pressed', t === trai ? 'true' : 'false');
+    b.onclick = function () { datTrai(t); focusNut(t); };
+    nut.appendChild(b);
+  });
+}
+
+function focusNut(ten) {
+  var ds = document.getElementById('nut-thiet-bi').children;
+  for (var i = 0; i < ds.length; i++) {
+    if (ds[i].textContent === ten) { if (ds[i].focus) ds[i].focus(); return; }
+  }
+}
+
+function veCot(idCot, idTieuDe, ten) {
+  document.getElementById(idTieuDe).textContent = ten;
+  var an = document.getElementById('an-nhieu').checked;
+  var o = document.getElementById(idCot);
+  if (!CAU) o.innerHTML = '';
+  else if (CAU[ten] == null) o.innerHTML = '<span class="d-khac">' + thoat('Chưa có cấu hình của ' + ten + '. Chạy lại: node tao-du-lieu-cau-hinh.js') + '</span>';
+  else o.innerHTML = dongHtml(CAU[ten], an);
+}
+
+function veTrang() {
+  var nhac = document.getElementById('nhac-thieu');
+  if (!CAU) { nhac.textContent = NHAC; nhac.hidden = false; } else { nhac.hidden = true; }
+  document.getElementById('chon-trai').value = trai;
+  document.getElementById('chon-phai').value = phai;
+  veSoDo();
+  veCot('cot-trai', 'tieu-de-trai', trai);
+  veCot('cot-phai', 'tieu-de-phai', phai);
+}
+
+function datTrai(ten) {
+  if (TEN.indexOf(ten) === -1) return;
+  trai = ten;
+  veTrang();
+}
+
+function khoiTao() {
+  ['chon-trai', 'chon-phai'].forEach(function (id) {
+    var o = document.getElementById(id);
+    o.innerHTML = TEN.map(function (t) { return '<option value="' + t + '">' + t + '</option>'; }).join('');
+    o.onchange = function () { if (id === 'chon-trai') trai = o.value; else phai = o.value; veTrang(); };
+  });
+  document.getElementById('an-nhieu').onchange = veTrang;
+  document.getElementById('so-do').addEventListener('click', function (e) {
+    var nut = e.target && e.target.closest ? e.target.closest('[data-nut]') : null;
+    if (nut) datTrai(nut.getAttribute('data-nut'));
+  });
+  veTrang();
+}
+khoiTao();
+</script>
+</body>
+</html>

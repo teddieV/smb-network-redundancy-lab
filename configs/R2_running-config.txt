@@ -1,0 +1,149 @@
+!
+!
+
+!
+! Last configuration change at 06:07:08 ICT Sun Dec 13 2026
+! NVRAM config last updated at 06:07:08 ICT Sun Dec 13 2026
+!
+version 12.4
+service timestamps debug datetime msec localtime
+service timestamps log datetime msec
+no service password-encryption
+!
+hostname R2
+!
+boot-start-marker
+boot-end-marker
+!
+!
+no aaa new-model
+clock timezone ICT 7
+no ip icmp rate-limit unreachable
+!
+!
+ip cef
+no ip domain lookup
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip tcp synwait-time 5
+! 
+!
+!
+!
+!
+interface Loopback0
+ ip address 2.2.2.2 255.255.255.255
+!
+interface FastEthernet0/0
+ no ip address
+ shutdown
+ duplex half
+!
+interface GigabitEthernet1/0
+ ip address 10.0.2.1 255.255.255.252
+ ip ospf hello-interval 1
+ ip ospf dead-interval 3
+ negotiation auto
+!
+interface GigabitEthernet2/0
+ no ip address
+ negotiation auto
+!
+interface GigabitEthernet2/0.10
+ encapsulation dot1Q 10
+ ip address 10.10.10.3 255.255.255.0
+ ip ospf cost 10
+ standby 10 ip 10.10.10.1
+ standby 10 preempt
+!
+interface GigabitEthernet2/0.20
+ encapsulation dot1Q 20
+ ip address 10.10.20.3 255.255.255.0
+ standby 20 ip 10.10.20.1
+ standby 20 priority 110
+ standby 20 preempt
+!
+interface GigabitEthernet3/0
+ no ip address
+ shutdown
+ negotiation auto
+!
+interface GigabitEthernet4/0
+ no ip address
+ shutdown
+ negotiation auto
+!
+interface GigabitEthernet5/0
+ no ip address
+ shutdown
+ negotiation auto
+!
+interface GigabitEthernet6/0
+ no ip address
+ shutdown
+ negotiation auto
+!
+!
+router ospf 1
+ router-id 2.2.2.2
+ log-adjacency-changes
+ timers throttle spf 50 100 1000
+ passive-interface GigabitEthernet2/0.10
+ passive-interface GigabitEthernet2/0.20
+ network 2.2.2.2 0.0.0.0 area 0
+ network 10.0.2.0 0.0.0.3 area 0
+ network 10.10.10.0 0.0.0.255 area 0
+ network 10.10.20.0 0.0.0.255 area 0
+!
+ip forward-protocol nd
+!
+no ip http server
+no ip http secure-server
+!
+!
+no cdp log mismatch duplex
+!
+!
+!
+control-plane
+!
+!
+!
+!
+!
+!
+gatekeeper
+ shutdown
+!
+!
+line con 0
+ exec-timeout 0 0
+ privilege level 15
+ logging synchronous
+ stopbits 1
+line aux 0
+ exec-timeout 0 0
+ privilege level 15
+ logging synchronous
+ stopbits 1
+line vty 0 4
+ login
+!
+!
+end

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mô phỏng HSRP</title>
+<link rel="stylesheet" href="giao-dien.css">
+<style>
+main { max-width: var(--rong-trang); margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0 0 8px; font-size: 1.6rem; }
+.nhac { color: var(--chu-phu); margin: 0 0 16px; }
+#so-do { max-width: 620px; margin: 0 auto; }
+#so-do svg { width: 100%; height: auto; display: block; }
+.dieu-khien { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.dieu-khien label { display: block; }
+.dieu-khien input[type=range] { width: 100%; accent-color: var(--ngoc); }
+.hang-nut { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.hang-nut button { font: inherit; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--vien); background: var(--mat); color: var(--chu); cursor: pointer; }
+.hang-nut button.chinh { background: var(--ngoc); border-color: var(--ngoc); color: #fff; }
+.hang-nut button[aria-pressed="true"] { border-color: var(--troi); box-shadow: inset 0 0 0 1px var(--troi); }
+#dong-ho { font-family: Bahnschrift, "Segoe UI", sans-serif; font-size: 1.6rem; margin-left: auto; }
+#ghi-chu-nang { color: var(--chu); font-weight: 700; margin: 8px 0 0; }
+#dong-thoi-gian svg { width: 100%; height: auto; display: block; }
+.chu-thich-tg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.chu-thich-tg li { display: inline-flex; align-items: center; gap: 6px; }
+.chu-thich-tg i { width: 4px; height: 16px; border-radius: 2px; display: inline-block; }
+.cho-doi { margin: 8px 0 0; font-size: 1.1rem; }
+@media (max-width: 560px) { h1 { font-size: 1.35rem; } .dieu-khien { grid-template-columns: 1fr; } #dong-ho { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body data-trang="mo-phong-hsrp.html" style="--rong-trang: 900px">
+<main>
+<h1>Mô phỏng HSRP</h1>
+<p class="nhac">Chỉnh hello và hold, bấm "Tắt R1", xem R2 chờ bao lâu mới lên Active.</p>
+<section class="the" aria-label="Sơ đồ mạng">
+  <div id="so-do"></div>
+</section>
+<section class="the" aria-label="Điều khiển">
+  <div class="dieu-khien">
+    <label>Hello: <b id="gt-hello">3</b> s <input type="range" id="hello" min="1" max="10" step="1" value="3"></label>
+    <label>Hold: <b id="gt-hold">10</b> s <input type="range" id="hold" min="3" max="30" step="1" value="10"></label>
+  </div>
+  <p id="ghi-chu-nang" role="status" hidden></p>
+  <div class="hang-nut">
+    <button type="button" id="mau-mac-dinh" aria-pressed="true">Mặc định 3/10</button>
+    <button type="button" id="mau-k3" aria-pressed="false">K3: 1/3</button>
+    <button type="button" id="tat-r1" class="chinh">Tắt R1</button>
+    <span id="dong-ho" aria-live="off">t = 0,0 s</span>
+  </div>
+</section>
+<section class="the" aria-label="Dòng thời gian">
+  <div id="dong-thoi-gian"></div>
+  <p id="giai-thich">Tùy lúc R1 chết, R2 chờ từ hold − hello đến hold giây.</p>
+  <p>Đo thật: K2b 8,90 s (HSRP 3/10), K3 7,85 s (HSRP 1/3). Chênh ít vì T_out còn chờ OSPF.</p>
+</section>
+</main>
+<script src="menu.js"></script>
+<script src="so-do-3d.js"></script>
+<script>
+var TAT_R1_LUC = 10;
+var hello = 3, hold = 10;
+var timer = null, batDauLuc = 0, t = 0, daChet = false, daActive = false;
+
+function chuanHoaTimer(h, o) {
+  h = Math.min(10, Math.max(1, Math.round(Number(h) || 1)));
+  o = Math.min(30, Math.max(3, Math.round(Number(o) || 3)));
+  var daNang = false;
+  if (o <= h) { o = h + 1; daNang = true; }
+  return { hello: h, hold: o, daNang: daNang };
+}
+
+function moPhongHsrp(c) {
+  var gui = [];
+  for (var i = 0; i * c.hello < c.tatR1Luc; i++) gui.push(i * c.hello);
+  var cuoi = gui.length ? gui[gui.length - 1] : 0;
+  var active = cuoi + c.hold;
+  return { helloDaGui: gui, r2ActiveLuc: active, choDoi: active - c.tatR1Luc };
+}
+
+function khoangCho(h, o) { return [o - h, o]; }
+
+function soVn(x) { return String(x).replace('.', ','); }
+function giay(x) { return soVn(x.toFixed(1)); }
+
+function ketQua() { return moPhongHsrp({ hello: hello, hold: hold, tatR1Luc: TAT_R1_LUC }); }
+
+function veDongThoiGian() {
+  var kq = ketQua(), tong = kq.r2ActiveLuc + 1, L = 20, R = 580, ty = 30;
+  var px = function (s) { return (L + (R - L) * s / tong).toFixed(1); };
+  var s = '<svg viewBox="0 0 600 60" role="img" aria-label="Dòng thời gian: R2 chờ ' + kq.choDoi + ' s">';
+  s += '<line x1="' + L + '" y1="' + ty + '" x2="' + R + '" y2="' + ty + '" stroke="#dfe7ee" stroke-width="4" stroke-linecap="round"/>';
+  kq.helloDaGui.forEach(function (h) {
+    s += '<line x1="' + px(h) + '" y1="' + (ty - 8) + '" x2="' + px(h) + '" y2="' + (ty + 8) + '" stroke="#3d8bd9" stroke-width="2"/>';
+  });
+  s += '<line x1="' + px(TAT_R1_LUC) + '" y1="' + (ty - 22) + '" x2="' + px(TAT_R1_LUC) + '" y2="' + (ty + 22) + '" stroke="#d9534f" stroke-width="3"/>';
+  s += '<line x1="' + px(kq.r2ActiveLuc) + '" y1="' + (ty - 22) + '" x2="' + px(kq.r2ActiveLuc) + '" y2="' + (ty + 22) + '" stroke="#0f8b8d" stroke-width="3"/>';
+  s += '</svg>';
+  s += '<ul class="chu-thich-tg">' +
+    '<li><i style="background:#3d8bd9"></i>Vạch xanh trời: hello của R1</li>' +
+    '<li><i style="background:#d9534f"></i>R1 tắt, t = 10 s</li>' +
+    '<li><i style="background:#0f8b8d"></i>R2 Active, t = ' + kq.r2ActiveLuc + ' s</li></ul>' +
+    '<p class="cho-doi"><b>R2 chờ ' + kq.choDoi + ' s</b></p>';
+  document.getElementById('dong-thoi-gian').innerHTML = s;
+}
+
+function veSoDo() {
+  var tuyChon = {};
+  if (daChet) tuyChon.chet = 'R1';
+  var svg = SoDo3D.taoSvg(tuyChon);
+  var a = SoDo3D.toaDo('R1'), b = SoDo3D.toaDo('R2');
+  var phu = '<g id="lop-phu" pointer-events="none">' +
+    '<circle id="cham-hello" r="7" fill="#0f8b8d" stroke="#fff" stroke-width="2" cx="' + a[0] + '" cy="' + a[1] + '" visibility="hidden"/>';
+  if (daActive) {
+    phu += '<ellipse id="vong-active" cx="' + b[0] + '" cy="' + (b[1] + 14) + '" rx="40" ry="23" fill="#0f8b8d" fill-opacity=".1" stroke="#0f8b8d" stroke-width="3"/>';
+    phu += '<g><rect x="' + (b[0] - 28) + '" y="' + (b[1] - 62) + '" width="56" height="22" rx="11" fill="#0f8b8d"/>' +
+      '<text x="' + b[0] + '" y="' + (b[1] - 47) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Active</text></g>';
+  }
+  phu += '</g>';
+  document.getElementById('so-do').innerHTML = svg.replace(/<\/svg>\s*$/, phu + '</svg>');
+}
+
+function giamChuyenDong() {
+  return !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function veCham() {
+  var c = document.getElementById('cham-hello');
+  if (!c || !c.setAttribute) return;
+  var an = true;
+  if (timer !== null && !daChet && !giamChuyenDong()) {
+    var CHAY = Math.min(0.8, hello * 0.8);
+    var k = Math.floor(t / hello) * hello, p = (t - k) / CHAY;
+    if (p >= 0 && p <= 1) {
+      var a = SoDo3D.toaDo('R1'), b = SoDo3D.toaDo('R2');
+      c.setAttribute('cx', (a[0] + (b[0] - a[0]) * p).toFixed(1));
+      c.setAttribute('cy', (a[1] + (b[1] - a[1]) * p).toFixed(1));
+      an = false;
+    }
+  }
+  c.setAttribute('visibility', an ? 'hidden' : 'visible');
+}
+
+function veDongHo() {
+  document.getElementById('dong-ho').textContent = 't = ' + giay(t) + ' s';
+}
+
+function dung() {
+  if (timer !== null) { clearInterval(timer); timer = null; }
+}
+
+function tick() {
+  t = (Date.now() - batDauLuc) / 1000;
+  var kq = ketQua(), doi = false;
+  if (!daChet && t >= TAT_R1_LUC) { daChet = true; doi = true; }
+  if (!daActive && t >= kq.r2ActiveLuc) { daActive = true; doi = true; t = kq.r2ActiveLuc; }
+  veDongHo();
+  if (doi) veSoDo();
+  veCham();
+  if (daActive) dung();
+}
+
+function batDau() {
+  dung();
+  t = 0; daChet = false; daActive = false;
+  batDauLuc = Date.now();
+  veSoDo();
+  veDongHo();
+  veCham();
+  timer = setInterval(tick, 100);
+}
+
+function datTimer(h, o, nguoiKeo) {
+  var n = chuanHoaTimer(h, o);
+  hello = n.hello; hold = n.hold;
+  dung();
+  t = 0; daChet = false; daActive = false;
+  document.getElementById('hello').value = hello;
+  document.getElementById('hold').value = hold;
+  document.getElementById('gt-hello').textContent = hello;
+  document.getElementById('gt-hold').textContent = hold;
+  var ghi = document.getElementById('ghi-chu-nang');
+  ghi.hidden = !n.daNang;
+  ghi.textContent = n.daNang ? 'Hold phải lớn hơn hello, nên đã nâng lên ' + hold + ' s.' : '';
+  document.getElementById('mau-mac-dinh').setAttribute('aria-pressed', hello === 3 && hold === 10 ? 'true' : 'false');
+  document.getElementById('mau-k3').setAttribute('aria-pressed', hello === 1 && hold === 3 ? 'true' : 'false');
+  veDongThoi();
+}
+function veDongThoi() { veSoDo(); veDongHo(); veDongThoiGian(); }
+
+function datHello(x) { datTimer(x, hold); }
+function datHold(x) { datTimer(hello, x); }
+function tatR1() { batDau(); }
+
+function khoiTao() {
+  var h = document.getElementById('hello'), o = document.getElementById('hold');
+  h.addEventListener('input', function () { datHello(h.value); });
+  o.addEventListener('input', function () { datHold(o.value); });
+  document.getElementById('mau-mac-dinh').addEventListener('click', function () { datTimer(3, 10); });
+  document.getElementById('mau-k3').addEventListener('click', function () { datTimer(1, 3); });
+  document.getElementById('tat-r1').addEventListener('click', tatR1);
+  datTimer(3, 10);
+}
+khoiTao();
+</script>
+</body>
+</html>

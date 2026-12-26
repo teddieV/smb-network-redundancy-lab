@@ -1,0 +1,157 @@
+!
+!
+
+!
+! Last configuration change at 06:07:10 ICT Sun Dec 13 2026
+! NVRAM config last updated at 06:07:10 ICT Sun Dec 13 2026
+!
+version 12.4
+service timestamps debug datetime msec localtime
+service timestamps log datetime msec localtime
+no service password-encryption
+!
+hostname R1
+!
+boot-start-marker
+boot-end-marker
+!
+!
+no aaa new-model
+clock timezone ICT 7
+no ip icmp rate-limit unreachable
+!
+!
+ip cef
+no ip domain lookup
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip tcp synwait-time 5
+!
+track 1 interface GigabitEthernet1/0 line-protocol
+! 
+!
+!
+!
+!
+interface Loopback0
+ ip address 1.1.1.1 255.255.255.255
+!
+interface FastEthernet0/0
+ no ip address
+ shutdown
+ duplex half
+!
+interface GigabitEthernet1/0
+ ip address 10.0.1.1 255.255.255.252
+ ip ospf hello-interval 1
+ ip ospf dead-interval 3
+ negotiation auto
+!
+interface GigabitEthernet2/0
+ no ip address
+ negotiation auto
+!
+interface GigabitEthernet2/0.10
+ encapsulation dot1Q 10
+ ip address 10.10.10.2 255.255.255.0
+ standby 10 ip 10.10.10.1
+ standby 10 priority 110
+ standby 10 preempt
+ standby 10 track 1 decrement 20
+!
+interface GigabitEthernet2/0.20
+ encapsulation dot1Q 20
+ ip address 10.10.20.2 255.255.255.0
+ ip ospf cost 10
+ standby 20 ip 10.10.20.1
+ standby 20 preempt
+!
+interface GigabitEthernet3/0
+ no ip address
+ shutdown
+ negotiation auto
+!
+interface GigabitEthernet4/0
+ no ip address
+ shutdown
+ negotiation auto
+!
+interface GigabitEthernet5/0
+ no ip address
+ shutdown
+ negotiation auto
+!
+interface GigabitEthernet6/0
+ no ip address
+ shutdown
+ negotiation auto
+!
+interface Group-Async20
+ physical-layer async
+ no ip address
+ encapsulation slip
+!
+!
+router ospf 1
+ router-id 1.1.1.1
+ log-adjacency-changes
+ timers throttle spf 50 100 1000
+ passive-interface GigabitEthernet2/0.10
+ passive-interface GigabitEthernet2/0.20
+ network 1.1.1.1 0.0.0.0 area 0
+ network 10.0.1.0 0.0.0.3 area 0
+ network 10.10.10.0 0.0.0.255 area 0
+ network 10.10.20.0 0.0.0.255 area 0
+!
+ip forward-protocol nd
+!
+no ip http server
+no ip http secure-server
+!
+!
+no cdp log mismatch duplex
+!
+!
+!
+control-plane
+!
+!
+!
+!
+!
+!
+gatekeeper
+ shutdown
+!
+!
+line con 0
+ exec-timeout 0 0
+ privilege level 15
+ logging synchronous
+ stopbits 1
+line aux 0
+ exec-timeout 0 0
+ privilege level 15
+ logging synchronous
+ stopbits 1
+line vty 0 4
+ login
+!
+!
+end
