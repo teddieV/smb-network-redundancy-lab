@@ -98,7 +98,7 @@ const S=[
 {id:'K3e',setup:'Như K2b, HSRP mặc định, OSPF SPF 50 ms',t:[6.157,5.783,5.363,5.353,6.188],avg:'5,77 s',path:viaR2,f:d1r,why:'Chỉ chỉnh OSPF đã giảm nhiều hơn chỉ chỉnh HSRP (K3).',img:runs('K3e_HSRPmacdinh_OSPFnhanh','K3e')},
 {id:'K3c',setup:'Như K2b, HSRP 1/3 và OSPF SPF 50 ms',t:[4.565,4.546,5.351,5.364,4.561],avg:'4,88 s',path:viaR2,f:d1r,why:'Chỉnh cả hai thì nhanh nhất trong nhóm K3. Mức sàn khoảng 4,5 s hiện chưa giải thích được.',img:runs('K3c_HSRPngan_OSPFnhanh','K3c')},
 {id:'K4a',setup:'Shutdown uplink R1 Gi1/0, không tracking',avg:'Không hồi phục',path:['PC1','SW-A1','SW-D1','R1'],f:up,why:'R1 mất đường ra nhưng phía LAN vẫn sống nên vẫn làm Active. PC1 cứ gửi cho R1 và nhận "unreachable".',img:['K4_uplink/K4a_PC1_destination_host_unreachable.png','K4_uplink/K4a_R1_show_standby_brief_van_Active.png','K4_uplink/K4a_R2_show_standby_brief_van_Standby.png','K4_uplink/K4a_R1_show_ip_route_mat_duong_ra.png']},
-{id:'K4b',setup:'Shutdown R1 Gi1/0, có tracking (giảm priority 20)',t:[36.744,45.734,45.371,38.562,41.315],avg:'41,5 s',path:uplink,f:up,why:'Priority R1 tụt 110 còn 90, thấp hơn R2 nên R2 lên Active. Vẫn phải đợi OSPF hết dead interval 40 s.',img:['K4_uplink/K4b_cauhinh_R1_track.png',...runs('K4_uplink','K4b')]},
+{id:'K4b',setup:'Shutdown R1 Gi1/0, có tracking (giảm priority 20)',t:[36.744,45.734,45.371,38.562,41.315],avg:'41,55 s',path:uplink,f:up,why:'Priority R1 tụt 110 còn 90, thấp hơn R2 nên R2 lên Active. Vẫn phải đợi OSPF hết dead interval 40 s.',img:['K4_uplink/K4b_cauhinh_R1_track.png',...runs('K4_uplink','K4b')]},
 {id:'K5',setup:'K4b cộng OSPF hello 1 s, dead 3 s, SPF 50 ms',t:[3.810,3.511,3.912,2.688,3.143],avg:'3,41 s',path:uplink,f:up,why:'OSPF phát hiện mất hàng xóm sau 3 s thay vì 40 s.',img:['K5_OSPF/K5_cauhinh_R1_ospf_hello1_dead3_spf.png',...runs('K5_OSPF','K5')]}
 ];
 const $=i=>document.getElementById(i);
@@ -123,7 +123,7 @@ function veSoSanh(){
     return `<div class="bd-hang" role="listitem" title="${r.id}: ${nhan}">${ten}<div class="bd-dong"><span class="bd-thanh" style="width:calc((100% - 90px) * ${(r.tb/max).toFixed(4)});background:${MAU[r.nhom]}"></span><span class="bd-so">${nhan}</span></div></div>`;
   }).join('');
   const cg=Object.keys(MAU).map(k=>`<span><i style="background:${MAU[k]}"></i>${TEN_NHOM[k]}</span>`).join('');
-  $('so-sanh').innerHTML=`<h2>Thời gian mất kết nối trung bình của 10 kịch bản</h2><p class="nho">Thanh càng ngắn càng tốt. Số là trung bình các lần đo.</p><div class="bd" role="list" aria-label="Thời gian mất kết nối của 10 kịch bản">${hang}</div><p class="bd-chu-giai nho">${cg}</p><p class="diem">RSTP nhanh hơn STP hơn 100 lần (bộ đo ping nhanh cho hơn 200 lần); K5 rút K4b từ 41,5 s còn 3,41 s.</p>`;
+  $('so-sanh').innerHTML=`<h2>Thời gian mất kết nối trung bình của 10 kịch bản</h2><p class="nho">Thanh càng ngắn càng tốt. Số là trung bình các lần đo.</p><div class="bd" role="list" aria-label="Thời gian mất kết nối của 10 kịch bản">${hang}</div><p class="bd-chu-giai nho">${cg}</p><p class="diem">RSTP nhanh hơn STP khoảng 130 lần (bộ đo ping nhanh cho hơn 200 lần); K5 rút K4b từ 41,55 s còn 3,41 s.</p>`;
 }
 function capMenu(dangSoSanh){
   document.querySelectorAll('.menu a').forEach(a=>{

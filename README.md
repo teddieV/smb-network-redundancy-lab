@@ -26,25 +26,13 @@ T_out là khoảng cách lớn nhất giữa hai gói Echo Reply, tính trung b�
 
 Ba điều rút ra:
 
-1. Khi đứt dây switch, RSTP hồi phục nhanh hơn STP hơn 200 lần.
+1. Khi đứt dây switch, STP mất khoảng 30 giây, còn RSTP trung bình chưa tới 0,3 giây. Tính theo ping nhịp 0,138 s thì RSTP nhanh hơn khoảng 130 lần, theo nhịp 0,053 s thì hơn 200 lần. STP chỉ đo ở nhịp 0,138 s.
 2. Tracking giúp R2 lên thay khi R1 mất đường ra ISP. Nhưng R-ISP vẫn trả gói về R1 cho tới khi hết OSPF dead time, nên K4b vẫn mất hơn 40 giây.
 3. Khâu chậm nhất quyết định thời gian gián đoạn. Trong lab này, chỉnh OSPF có tác dụng rõ hơn chỉnh timer HSRP.
 
 ## Mô hình
 
-```mermaid
-graph TD
-  SRV["SRV 203.0.113.10"] --- RISP["R-ISP"]
-  RISP ---|10.0.1.0/30| R1["R1<br/>HSRP Active VLAN 10"]
-  RISP ---|10.0.2.0/30| R2["R2<br/>HSRP Active VLAN 20"]
-  R1 --- D1["SW-D1<br/>root VLAN 10"]
-  R2 --- D2["SW-D2<br/>root VLAN 20"]
-  D1 --- D2
-  D1 --- A1["SW-A1"]
-  D2 --- A1
-  A1 --- PC1["PC1 10.10.10.10<br/>VLAN 10"]
-  A1 --- PC2["PC2 10.10.20.10<br/>VLAN 20"]
-```
+![Sơ đồ mạng: PC1 và PC2 nối SW-A1, hai switch SW-D1 và SW-D2, hai router R1 và R2 cùng lên R-ISP](docs/images/so-do-mang.svg)
 
 GNS3 2.2.54, router c7200 (Dynamips), switch IOU L2, PC và server là VPCS.
 
