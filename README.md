@@ -14,29 +14,20 @@ Mạng văn phòng dù có dây, switch và router dự phòng vẫn gián đo�
 
 ## Ba sự cố đã thử
 
-### Đứt dây SW-A1 - SW-D1
-
-<p align="center">
-  <img src="docs/images/readme/su-co-1.jpg" width="100%" alt="Cảnh 3D: dây từ SW-A1 đến SW-D1 bị đứt">
-</p>
-
-**30,26&nbsp;s → 0,23&nbsp;s** (trung bình 5 lần đo). Đổi STP sang RSTP thì cổng dự phòng mở gần như ngay.
-
-### Mất SW-D1 và cổng LAN của R1
-
-<p align="center">
-  <img src="docs/images/readme/su-co-2.jpg" width="100%" alt="Cảnh 3D: mất switch SW-D1 và cổng LAN của R1">
-</p>
-
-**8,90&nbsp;s → 4,88&nbsp;s** (trung bình 5 lần đo). Rút ngắn timer HSRP và OSPF. Nếu chỉ tắt SW-D1 mà cổng LAN của R1 vẫn up thì mạng không hồi phục (K2a).
-
-### R1 mất đường ra ISP
-
-<p align="center">
-  <img src="docs/images/readme/su-co-3.jpg" width="100%" alt="Cảnh 3D: R1 mất đường ra ISP">
-</p>
-
-**41,55&nbsp;s → 3,41&nbsp;s** (trung bình 5 lần đo). Đã có sẵn tracking, rút ngắn thêm timer OSPF.
+<table>
+  <tr>
+    <td width="58%" colspan="2" valign="middle"><img src="docs/images/readme/su-co-1.jpg" alt="Dây SW-A1 đến SW-D1 đứt, gói tin đi vòng qua SW-D2 rồi tới SW-D1 và R1"></td>
+    <td width="42%" valign="middle"><b>Đứt dây SW-A1 - SW-D1</b><br><br><b>30,26&nbsp;s → 0,23&nbsp;s</b> (trung bình 5 lần đo)<br><br>Đổi STP sang RSTP thì cổng dự phòng mở gần như ngay.</td>
+  </tr>
+  <tr>
+    <td width="42%" valign="middle"><b>Mất SW-D1 và cổng LAN của R1</b><br><br><b>8,90&nbsp;s → 4,88&nbsp;s</b> (trung bình 5 lần đo)<br><br>Rút ngắn timer HSRP và OSPF. Nếu chỉ tắt SW-D1 mà cổng LAN của R1 vẫn up thì mạng không hồi phục (K2a).</td>
+    <td width="58%" colspan="2" valign="middle"><img src="docs/images/readme/su-co-2.jpg" alt="SW-D1 tắt, gói tin đi từ SW-A1 qua SW-D2 sang R2"></td>
+  </tr>
+  <tr>
+    <td width="58%" colspan="2" valign="middle"><img src="docs/images/readme/su-co-3.jpg" alt="Dây R1 đến R-ISP đứt, gói tin đi qua SW-D2 và R2 để tới R-ISP"></td>
+    <td width="42%" valign="middle"><b>R1 mất đường ra ISP</b><br><br><b>41,55&nbsp;s → 3,41&nbsp;s</b> (trung bình 5 lần đo)<br><br>Đã có sẵn tracking, rút ngắn thêm timer OSPF.</td>
+  </tr>
+</table>
 
 ## Xem trên web
 
