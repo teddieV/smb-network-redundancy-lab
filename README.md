@@ -12,13 +12,46 @@ Mạng văn phòng dù có dây, switch và router dự phòng vẫn gián đo�
 
 **[Xem kết quả trên web](https://teddiev.github.io/smb-network-redundancy-lab/)** · [Mô phỏng HSRP](https://teddiev.github.io/smb-network-redundancy-lab/mo-phong-hsrp.html) · [Cấu hình thiết bị](https://teddiev.github.io/smb-network-redundancy-lab/cau-hinh.html)
 
-| Sự cố | Ban đầu | Sau khi chỉnh | Thay đổi |
-|---|---:|---:|---|
-| Đứt dây giữa hai switch | 30,26 s | **0,23 s** | STP sang RSTP |
-| Mất switch SW-D1 và cổng LAN của R1 | 8,90 s | **4,88 s** | rút ngắn timer HSRP và OSPF |
-| R1 mất đường ra ISP | 41,55 s | **3,41 s** | rút ngắn timer OSPF, đã có sẵn tracking |
+## Ba sự cố đã thử
 
-Số trong bảng là thời gian mất kết nối trung bình của 5 lần đo.
+### Đứt dây SW-A1 - SW-D1
+
+<p align="center">
+  <img src="docs/images/readme/su-co-1.jpg" width="100%" alt="Cảnh 3D: dây từ SW-A1 đến SW-D1 bị đứt">
+</p>
+
+**30,26&nbsp;s → 0,23&nbsp;s** (trung bình 5 lần đo). Đổi STP sang RSTP thì cổng dự phòng mở gần như ngay.
+
+### Mất SW-D1 và cổng LAN của R1
+
+<p align="center">
+  <img src="docs/images/readme/su-co-2.jpg" width="100%" alt="Cảnh 3D: mất switch SW-D1 và cổng LAN của R1">
+</p>
+
+**8,90&nbsp;s → 4,88&nbsp;s** (trung bình 5 lần đo). Rút ngắn timer HSRP và OSPF. Nếu chỉ tắt SW-D1 mà cổng LAN của R1 vẫn up thì mạng không hồi phục (K2a).
+
+### R1 mất đường ra ISP
+
+<p align="center">
+  <img src="docs/images/readme/su-co-3.jpg" width="100%" alt="Cảnh 3D: R1 mất đường ra ISP">
+</p>
+
+**41,55&nbsp;s → 3,41&nbsp;s** (trung bình 5 lần đo). Đã có sẵn tracking, rút ngắn thêm timer OSPF.
+
+## Xem trên web
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><a href="https://teddiev.github.io/smb-network-redundancy-lab/#tat-ca"><img src="docs/images/readme/web-so-sanh.webp" alt="Trang So sánh: biểu đồ thời gian mất kết nối của 10 kịch bản"></a></td>
+    <td width="33%" valign="top"><a href="https://teddiev.github.io/smb-network-redundancy-lab/"><img src="docs/images/readme/web-ket-qua.webp" alt="Trang Kết quả, kịch bản K5: đường đi của gói tin sau khi R1 mất đường ra ISP"></a></td>
+    <td width="33%" valign="top"><a href="https://teddiev.github.io/smb-network-redundancy-lab/cau-hinh.html"><img src="docs/images/readme/web-cau-hinh.webp" alt="Trang Cấu hình: cấu hình R1, tô màu theo HSRP và OSPF"></a></td>
+  </tr>
+  <tr>
+    <td align="center">So sánh 10 kịch bản</td>
+    <td align="center">Đường đi trước và sau lỗi</td>
+    <td align="center">Cấu hình từng thiết bị</td>
+  </tr>
+</table>
 
 ## Mạng này dự phòng thế nào
 
@@ -51,11 +84,17 @@ PC1 ping liên tục tới SRV trong lúc gây sự cố, Wireshark thu gói tr�
 
 ## Ba điều rút ra
 
-**1. RSTP gần như xóa được thời gian chờ của STP.** Khi đứt dây, STP mất khoảng 30 giây, RSTP trung bình chưa tới 0,3 giây. Ở cùng nhịp ping 0,138 s, RSTP nhanh hơn khoảng 130 lần. Với nhịp ping 0,053 s, chênh lệch là hơn 200 lần, nhưng STP không được đo ở nhịp này.
+**1. RSTP gần như xóa được thời gian chờ của STP.** Khi đứt dây, STP mất khoảng 30 giây, RSTP trung bình chưa tới 0,3 giây. Ở cùng nhịp ping 0,138&nbsp;s, RSTP nhanh hơn khoảng 130 lần. Với nhịp ping 0,053&nbsp;s, chênh lệch là hơn 200 lần, nhưng STP không được đo ở nhịp này.
 
 **2. Có router dự phòng vẫn chưa đủ.** Tracking giúp R2 lên thay khi R1 mất đường ra ISP. Tuy vậy, R-ISP vẫn gửi gói trả về cho R1 đến khi hết OSPF dead time, nên K4b vẫn gián đoạn hơn 40 giây. Rút ngắn các timer OSPF đưa con số này xuống 3,41 giây ở K5.
 
 **3. Rút ngắn timer HSRP giúp rất ít trong lab này.** Chỉ chỉnh HSRP thì T_out từ 8,90 giây còn 7,85 giây. Nếu bỏ lần đo bất thường của K2b, trung bình ban đầu là 7,88 giây, tức gần như không đổi. Chỉ chỉnh OSPF thì còn 5,77 giây. Tuy vậy, R2 trong lab chuyển tiếp gói trước cả khi lên Active, nên chưa thể kết luận như vậy cho thiết bị thật.
+
+<p align="center">
+  <a href="https://teddiev.github.io/smb-network-redundancy-lab/mo-phong-hsrp.html"><img src="docs/images/readme/mo-phong-hsrp.webp" width="560" alt="Ảnh động trang Mô phỏng HSRP: tắt R1, R2 chờ 9 giây với timer 3/10 và 2 giây với timer 1/3 rồi lên Active"></a>
+</p>
+
+*Mô phỏng theo lý thuyết, đã tua nhanh, không phải số đo: tắt R1 thì R2 chờ 9 giây (hello 3, hold 10) hoặc 2 giây (hello 1, hold 3) mới lên Active. Bấm vào ảnh để tự thử.*
 
 <details>
 <summary><b>Bảng số liệu và cấu hình từng kịch bản</b></summary>
@@ -66,17 +105,17 @@ T_out là khoảng cách lớn nhất giữa hai gói Echo Reply. Mỗi cấu h�
 
 | Kịch bản | Sự cố | Cấu hình | T_out |
 |---|---|---|---:|
-| K1 | Đứt dây SW-A1 đến SW-D1 | STP | 30,26 s |
-| K1 | như trên | RSTP, ping nhịp 0,138 s | 0,23 s |
-| K1 | như trên | RSTP, ping nhịp 0,053 s | 0,11 s |
+| K1 | Đứt dây SW-A1 đến SW-D1 | STP | 30,26&nbsp;s |
+| K1 | như trên | RSTP, ping nhịp 0,138&nbsp;s | 0,23&nbsp;s |
+| K1 | như trên | RSTP, ping nhịp 0,053&nbsp;s | 0,11&nbsp;s |
 | K2a | Tắt SW-D1, cổng LAN của R1 vẫn up | mặc định | không hồi phục |
-| K2b | Tắt SW-D1 và cổng LAN của R1 | mặc định | 8,90 s |
-| K3 | như K2b | HSRP hello 1 s, hold 3 s | 7,85 s |
-| K3e | như K2b | OSPF SPF 50 ms | 5,77 s |
-| K3c | như K2b | HSRP 1/3 và SPF 50 ms | 4,88 s |
+| K2b | Tắt SW-D1 và cổng LAN của R1 | mặc định | 8,90&nbsp;s |
+| K3 | như K2b | HSRP hello 1&nbsp;s, hold 3&nbsp;s | 7,85&nbsp;s |
+| K3e | như K2b | OSPF SPF 50&nbsp;ms | 5,77&nbsp;s |
+| K3c | như K2b | HSRP 1/3 và SPF 50&nbsp;ms | 4,88&nbsp;s |
 | K4a | R1 mất đường ra ISP | không tracking | không hồi phục |
-| K4b | như K4a | có tracking | 41,55 s |
-| K5 | như K4a | tracking, OSPF hello 1 s, dead 3 s, SPF 50 ms | 3,41 s |
+| K4b | như K4a | có tracking | 41,55&nbsp;s |
+| K5 | như K4a | tracking, OSPF hello 1&nbsp;s, dead 3&nbsp;s, SPF 50&nbsp;ms | 3,41&nbsp;s |
 
 </details>
 
@@ -122,6 +161,6 @@ Toàn bộ gói tin gốc nằm trong `pcap/`, nên có thể đo lại từng c
 
 - Đây là số đo trong mô phỏng, chỉ nên dùng để so sánh các cấu hình với nhau. Thiết bị thật sẽ cho số khác.
 - Sai số cỡ một nhịp ping. Kết quả RSTP đã sát mức nhỏ nhất đo được.
-- Sự cố ở K2b và nhóm K3 được gây bằng tay qua hai bước nên có độ trễ thao tác. K2b lần 4 (12,98 s) là lần bất thường, vẫn được giữ trong trung bình.
+- Sự cố ở K2b và nhóm K3 được gây bằng tay qua hai bước nên có độ trễ thao tác. K2b lần 4 (12,98&nbsp;s) là lần bất thường, vẫn được giữ trong trung bình.
 - Trong lab, R2 chuyển tiếp gói trước cả khi lên Active, nên chưa kết luận được timer HSRP có tác dụng thế nào trên thiết bị thật.
 - Repo không kèm image Cisco vì lý do bản quyền.
