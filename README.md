@@ -4,6 +4,8 @@ Lab mô phỏng trên GNS3. Mình lần lượt làm hỏng dây, switch và đ�
 
 *A GNS3 lab measuring how long a small office network stays down when a link, a switch or an uplink fails, using RSTP, HSRP and OSPF. Raw captures and device configs included.*
 
+**[Xem kết quả trên trang web](https://teddiev.github.io/smb-network-redundancy-lab/)**
+
 ## Kết quả
 
 T_out là khoảng cách lớn nhất giữa hai gói Echo Reply, tính trung bình 5 lần đo.
